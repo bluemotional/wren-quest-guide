@@ -24,8 +24,9 @@ const ConversationComponent = dynamic(() => import('./ConversationComponent'), {
 // the RTC join succeeds, so this wrapper only needs to provide the RTC client.
 const AgoraProvider = dynamic(
   async () => {
-    const { AgoraRTCProvider, default: AgoraRTC } =
-      await import('agora-rtc-react');
+    const { AgoraRTCProvider, default: AgoraRTC } = await import(
+      'agora-rtc-react'
+    );
     return {
       default: function AgoraProviders({
         children,
@@ -68,17 +69,17 @@ export default function LandingPage() {
   const [agoraData, setAgoraData] = useState<AgoraTokenData | null>(null);
   const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
 
-
   const handleStartConversation = async () => {
     setIsLoading(true);
     setError(null);
 
-
     try {
       if (!navigator.mediaDevices?.getUserMedia)
         throw new Error('Use HTTPS or localhost to enable the microphone.');
-      const permission = await navigator.mediaDevices.getUserMedia({audio:true});
-      permission.getTracks().forEach(track => track.stop());
+      const permission = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+      });
+      permission.getTracks().forEach((track) => track.stop());
       // 1. Fetch RTC token + channel
       // console.log('Fetching Agora token...');
       const agoraResponse = await fetch('/api/generate-agora-token');
@@ -93,16 +94,26 @@ export default function LandingPage() {
 
       // Connect signaling before starting the agent.
       const { default: AgoraRTM } = await import('agora-rtm');
-      const rtm: RTMClient = new AgoraRTM.RTM(process.env.NEXT_PUBLIC_AGORA_APP_ID!, responseData.uid);
+      const rtm: RTMClient = new AgoraRTM.RTM(
+        process.env.NEXT_PUBLIC_AGORA_APP_ID!,
+        responseData.uid,
+      );
       let agentData: AgentResponse;
       try {
         await rtm.login({ token: responseData.token });
         await rtm.subscribe(responseData.channel);
         const response = await fetch('/api/invite-agent', {
-          method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({requester_id:responseData.uid, channel_name:responseData.channel} as ClientStartRequest),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            requester_id: responseData.uid,
+            channel_name: responseData.channel,
+          } as ClientStartRequest),
         });
-        if (!response.ok) throw new Error('The voice guide could not join. Try again in a moment.');
+        if (!response.ok)
+          throw new Error(
+            'The voice guide could not join. Try again in a moment.',
+          );
         agentData = await response.json();
       } catch (err) {
         await rtm.logout().catch(() => {});
@@ -114,7 +125,11 @@ export default function LandingPage() {
       setAgoraData({ ...responseData, agentId: agentData?.agent_id });
       setShowConversation(true);
     } catch (err) {
-      setError(err instanceof DOMException && err.name === 'NotAllowedError' ? 'Allow microphone access in your browser, then start voice again.' : 'Could not start voice. Check your microphone and connection, then try again.');
+      setError(
+        err instanceof DOMException && err.name === 'NotAllowedError'
+          ? 'Allow microphone access in your browser, then start voice again.'
+          : 'Could not start voice. Check your microphone and connection, then try again.',
+      );
       console.error('Error starting conversation:', err);
     } finally {
       setIsLoading(false);
@@ -135,7 +150,9 @@ export default function LandingPage() {
         // Both are fetched in parallel to stay within the token-expiry grace-period window.
         const [rtcResponse, rtmResponse] = await Promise.all([
           fetch(`/api/generate-agora-token?channel=${channel}&uid=${uid}`),
-          fetch(`/api/generate-agora-token?channel=${channel}&uid=${agoraData.uid}`),
+          fetch(
+            `/api/generate-agora-token?channel=${channel}&uid=${agoraData.uid}`,
+          ),
         ]);
         const [rtcData, rtmData] = await Promise.all([
           rtcResponse.json(),
@@ -184,53 +201,35 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="relative flex h-dvh min-h-screen flex-col overflow-hidden bg-background text-foreground">
-      {/* Hero shell: either shows the pre-call CTA or swaps in the live conversation experience. */}
-      <div
-        className={`flex min-h-0 flex-1 flex-col ${
-          showConversation
-            ? 'items-stretch justify-start'
-            : 'items-center justify-center'
-        }`}
-      >
-        <div
-          className={`z-10 flex min-h-0 flex-1 flex-col ${
-            showConversation
-              ? 'h-full w-full max-w-none items-stretch gap-0 px-0 text-left'
-              : 'w-full max-w-none items-center justify-center text-center'
-          }`}
-        >
-          {!showConversation ? (
-            <QuickstartPreCallCard
-              isLoading={isLoading}
-              error={error}
-              onStartConversation={handleStartConversation}
-            />
-          ) : agoraData && rtmClient ? (
-            <>
-              {/* Browser-only conversation mount: RTC provider, error boundary, and lazy-loaded call UI. */}
-              <Suspense fallback={<LoadingSkeleton />}>
-                <ErrorBoundary>
-                  <AgoraProvider>
-                    <ConversationComponent
-                      agoraData={agoraData}
-                      rtmClient={rtmClient}
-                      onTokenWillExpire={handleTokenWillExpire}
-                      onEndConversation={handleEndConversation}
-                    />
-                  </AgoraProvider>
-                </ErrorBoundary>
-              </Suspense>
-            </>
-          ) : (
-            /* Fallback if session bootstrap partially succeeded but required state is missing. */
-            <p className="text-sm text-muted-foreground">
-              Failed to load conversation data.
-            </p>
-          )}
-        </div>
-      </div>
-
-    </div>
+    <>
+      {!showConversation ? (
+        <QuickstartPreCallCard
+          isLoading={isLoading}
+          error={error}
+          onStartConversation={handleStartConversation}
+        />
+      ) : agoraData && rtmClient ? (
+        <>
+          {/* Browser-only conversation mount: RTC provider, error boundary, and lazy-loaded call UI. */}
+          <Suspense fallback={<LoadingSkeleton />}>
+            <ErrorBoundary>
+              <AgoraProvider>
+                <ConversationComponent
+                  agoraData={agoraData}
+                  rtmClient={rtmClient}
+                  onTokenWillExpire={handleTokenWillExpire}
+                  onEndConversation={handleEndConversation}
+                />
+              </AgoraProvider>
+            </ErrorBoundary>
+          </Suspense>
+        </>
+      ) : (
+        /* Fallback if session bootstrap partially succeeded but required state is missing. */
+        <p className="text-sm text-muted-foreground">
+          Failed to load conversation data.
+        </p>
+      )}
+    </>
   );
 }

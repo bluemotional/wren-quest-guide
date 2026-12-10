@@ -1,10 +1,46 @@
-import Link from 'next/link';
+import { BookOpen, ExternalLink } from 'lucide-react';
 import guide from '@/data/northshire.json';
-export default function Sources(){
-  return <main className="fielddesk"><Link href="/">← Back to voice guide</Link><article className="fieldcard">
-    <h1 style={{fontSize:'3rem'}}>Guide coverage</h1>
-    <p>WoW Forever · Alliance Human · Northshire, levels 1–6. The English chapter contains {Object.keys(guide.titles).length} quests, including class-specific and outgoing quests.</p>
-    <p className="my-4">Quest notes adapted from <a className="underline" href="https://github.com/RestedXP/RXPGuides/blob/1de98e5234f31b4c8baab99d9cb7ef9b00d26128/Guides/forever/Alliance-1-13_Human.lua">RestedXP / RXPGuides</a>. We extracted English quest actions, conditions, NPCs and map positions from the free Northshire chapter. Adapted content is shared under <a className="underline" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p>
-    <ul className="grid gap-1 sm:grid-cols-2">{Object.values(guide.titles).sort().map(name=><li key={name}>{name}</li>)}</ul>
-  </article></main>;
+import { FieldMasthead } from '@/components/FieldMasthead';
+import { QuestIndex } from '@/components/QuestIndex';
+
+export default function Sources() {
+  return (
+    <div className="fg-page">
+      <FieldMasthead active="sources" />
+      <main className="fg-wrap fg-library">
+        <div className="fg-library-head">
+          <p className="fg-kicker">
+            <BookOpen size={16} /> Guide coverage
+          </p>
+          <h1>
+            Quest <em>index.</em>
+          </h1>
+          <p>
+            English quest notes for Alliance Humans in Northshire, levels 1–6.
+          </p>
+        </div>
+        <div className="fg-library-body">
+          <QuestIndex names={Object.values(guide.titles).sort()} />
+          <aside className="fg-source-note">
+            <div className="fg-mini-art" />
+            <div>
+              <p className="fg-kicker">Source notes</p>
+              <h2>Northshire</h2>
+              <p>
+                Adapted from RestedXP’s free English chapter for WoW Forever.
+                Notes cover quest objectives, NPCs, class conditions, and map
+                positions.
+              </p>
+              <a href="https://github.com/RestedXP/RXPGuides/blob/1de98e5234f31b4c8baab99d9cb7ef9b00d26128/Guides/forever/Alliance-1-13_Human.lua">
+                Original chapter <ExternalLink size={14} />
+              </a>
+              <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+                CC BY-NC-SA 4.0 <ExternalLink size={14} />
+              </a>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
 }

@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import './quest-journal.css';
 
 // Set SITE_URL to the public deployment origin before submitting the project.
 const siteUrl = process.env.SITE_URL
   || (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : 'http://localhost:3000');
-const title = 'Northshire Field Guide';
-const description = 'An English voice companion for WoW Forever. Ask about Northshire NPC locations and quest steps while you play. Covers Alliance Human levels 1–6.';
+const title = 'Field Guide | Hands-free gaming assistant';
+const description = 'Stay in your game. Ask about NPC locations and quest objectives out loud. Explore Northshire in WoW Forever, Alliance Human levels 1–6.';
 
 export const viewport: Viewport = {
   width: 'device-width',

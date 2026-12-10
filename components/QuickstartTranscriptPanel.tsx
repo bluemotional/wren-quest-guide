@@ -44,54 +44,36 @@ export function QuickstartTranscriptPanel({
   }, [messages]);
 
   return (
-    <section
-      className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-border bg-card/20"
-      aria-label="Transcription panel"
-    >
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
-        <div>
-          <h2 className="text-sm font-semibold text-foreground">Transcript</h2>
-          <p className="text-xs text-muted-foreground">Live voice turns</p>
-        </div>
-      </div>
-
-      <div
-        ref={scrollRef}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4"
-      >
-        {messages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-center text-sm text-muted-foreground">
-            Start speaking to see the live transcript here.
-          </div>
-        ) : (
-          messages.map((message, index) => {
-            const isAgent = String(message.uid) === agentUID;
-            const label = isAgent ? 'Agent' : 'You';
-            const text = message.text?.trim();
-            const time = formatMessageTime(message.createdAt);
-
-            return (
-              <article
-                key={`${message.turn_id ?? message.uid}-${index}`}
-                className={`flex flex-col ${isAgent ? 'items-start' : 'items-end'}`}
-              >
-                <div className="mb-1 flex items-center gap-2 px-1 text-xs font-semibold text-muted-foreground">
-                  <span>{label}</span>
-                  {time && <span className="font-normal">{time}</span>}
-                </div>
-                <div
-                  className={`max-w-full whitespace-pre-wrap rounded-xl border px-3 py-2 text-sm leading-6 ${
-                    isAgent
-                      ? 'border-[#2f2f2f] bg-[#212121] text-[#e7e7e7]'
-                      : 'border-[#d7d7d7] bg-[#fdfcfb] text-black'
-                  }`}
-                >
-                  {text || '...'}
-                </div>
-              </article>
-            );
-          })
+    <section className="fg-transcript" aria-label="Transcription panel">
+      <header>
+        <h2>Live transcript</h2>
+        <small>EN</small>
+      </header>
+      <div className="fg-transcript-scroll" ref={scrollRef}>
+        {messages.length === 0 && (
+          <p className="fg-empty">
+            Your conversation will appear here as you speak.
+          </p>
         )}
+        {messages.map((message, index) => {
+          const guide = String(message.uid) === agentUID;
+          return (
+            <article
+              key={
+                message.turn_id != null
+                  ? message.uid + '-' + message.turn_id
+                  : index
+              }
+              className={guide ? 'guide-turn' : 'user-turn'}
+            >
+              <div>
+                <b>{guide ? 'Mara' : 'You'}</b>
+                <time>{formatMessageTime(message.createdAt)}</time>
+              </div>
+              <p>{message.text?.trim() || '…'}</p>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

@@ -1,20 +1,145 @@
 'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import {
+  ArrowUpRight,
+  AudioLines,
+  ChevronRight,
+  LocateFixed,
+  MapPin,
+  Mic,
+  ScrollText,
+  Swords,
+  UserRound,
+} from 'lucide-react';
+import { FieldMasthead } from './FieldMasthead';
 
-import { Compass, Mic, BookOpen, ArrowUpRight } from 'lucide-react';
-
-type Props = {isLoading: boolean; error: string | null; onStartConversation: () => void};
-
-export function QuickstartPreCallCard({isLoading, error, onStartConversation}: Props) {
-  return <main className="fielddesk">
-    <div className="fieldbrand"><Compass size={22} /> Northshire Field Guide</div>
-    <section className="fieldcard">
-      <div className="fieldmeta">WoW Forever · Alliance Human · Level 1–6</div>
-      <h1>Ask about<br/><i>Northshire.</i></h1>
-      <p>Find a quest giver, a turn-in, or your next objective. Speak naturally while your game stays in focus.</p>
-      <button onClick={onStartConversation} disabled={isLoading}><Mic size={19}/>{isLoading ? 'Connecting…' : 'Start voice'}</button>
-      {error && <p role="alert">{error}</p>}
-      <aside><BookOpen size={17}/><span>Try asking <strong>“Where is Deputy Willem?”</strong></span></aside>
-    </section>
-    <a className="fieldsource" href="/sources">Guide coverage &amp; sources <ArrowUpRight size={14}/></a>
-  </main>;
+const examples = [
+  {
+    label: 'Find an NPC',
+    icon: MapPin,
+    question: 'Where is Deputy Willem?',
+    answer:
+      'Outside Northshire Abbey. On your Elwynn Forest map, look near 48.2, 42.9.',
+  },
+  {
+    label: 'Quest objectives',
+    icon: Swords,
+    question: 'What do I need for Wolves Across the Border?',
+    answer:
+      'Collect eight pieces of Tough Wolf Meat from Young Wolves or Timber Wolves.',
+  },
+  {
+    label: 'Turn-ins',
+    icon: ScrollText,
+    question: 'Who takes A Threat Within?',
+    answer: 'Speak to Marshal McBride inside Northshire Abbey to turn it in.',
+  },
+];
+type Props = {
+  isLoading: boolean;
+  error: string | null;
+  onStartConversation: () => void;
+};
+export function QuickstartPreCallCard({
+  isLoading,
+  error,
+  onStartConversation,
+}: Props) {
+  const [selected, setSelected] = useState(0);
+  const example = examples[selected];
+  return (
+    <div className="fg-page">
+      <FieldMasthead />
+      <main className="fg-wrap fg-home">
+        <section className="fg-hero">
+          <div className="fg-intro">
+            <p className="fg-kicker">
+              <AudioLines size={16} /> Voice gaming assistant
+            </p>
+            <h1>
+              Stay in your game.
+              <br />
+              <em>Just ask.</em>
+            </h1>
+            <p className="fg-lede">
+              Find NPCs, check quest objectives, and ask follow-up questions out
+              loud while you play.
+            </p>
+            <button
+              className="fg-primary"
+              onClick={onStartConversation}
+              disabled={isLoading}
+            >
+              <Mic size={19} />
+              {isLoading ? 'Connecting…' : 'Start voice'}
+              <ChevronRight size={17} />
+            </button>
+            {error ? (
+              <p className="fg-error" role="alert">
+                {error}
+              </p>
+            ) : (
+              <small className="fg-hint">
+                Allow microphone access to begin.
+              </small>
+            )}
+          </div>
+          <Image
+            className="quest-panorama"
+            src="/duskwatch-valley.webp"
+            alt=""
+            fill
+            sizes="100vw"
+            priority
+          />
+          <div className="region-plaque">
+            <LocateFixed size={19} aria-hidden="true" />
+            <div>
+              <small>Featured region</small>
+              <strong>Northshire</strong>
+              <span>WoW Forever · Alliance Human · Lv. 1–6</span>
+            </div>
+          </div>
+        </section>
+        <section className="fg-examples" aria-labelledby="example-heading">
+          <div className="fg-section-title">
+            <h2 id="example-heading">Try a question</h2>
+            <Link href="/sources">
+              Browse 30 quests <ArrowUpRight size={15} />
+            </Link>
+          </div>
+          <div className="fg-example-body">
+            <div
+              className="fg-choices"
+              aria-label="Example question categories"
+            >
+              {examples.map(({ label, icon: Icon }, i) => (
+                <button
+                  key={label}
+                  onClick={() => setSelected(i)}
+                  aria-pressed={selected === i}
+                >
+                  <Icon size={16} />
+                  {label}
+                  <ChevronRight size={15} />
+                </button>
+              ))}
+            </div>
+            <div className="fg-dialog" aria-live="polite">
+              <p>
+                <UserRound size={15} />
+                <span>{example.question}</span>
+              </p>
+              <p>
+                <AudioLines size={15} />
+                <span>{example.answer}</span>
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
 }

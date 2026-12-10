@@ -21,7 +21,7 @@ import {
   type UserTranscription,
   type AgentTranscription,
 } from 'agora-agent-client-toolkit';
-import { AgentVisualizer } from 'agora-agent-uikit';
+import Image from 'next/image';
 import { MicButtonWithVisualizer } from 'agora-agent-uikit/rtc';
 import { DEFAULT_AGENT_UID } from '@/lib/agora';
 import {
@@ -489,11 +489,36 @@ export default function ConversationComponent({
       }
       visualizer={
         <div
-          className="relative flex h-full min-h-[20rem] w-full max-w-4xl items-center justify-center"
+          className="relative flex h-full w-full items-center justify-center"
           role="region"
           aria-label="AI agent status visualization"
         >
-          <AgentVisualizer state={visualizerState} size="lg" />
+          <div className="fg-signal" data-state={visualizerState}>
+            <Image
+              className="fg-guide-portrait"
+              src="/mara-field-scout.webp"
+              alt="Mara, your field guide, with a compass and folded map"
+              fill
+              sizes="(max-width: 760px) 100vw, 55vw"
+              priority
+            />
+            <span className="fg-guide-name">
+              Mara <small>Field scout</small>
+            </span>
+            <span role="status">
+              {
+                {
+                  listening: 'Listening',
+                  talking: 'Speaking',
+                  analyzing: 'Thinking',
+                  joining: 'Connecting…',
+                  'not-joined': 'Waiting for guide…',
+                  ambient: 'Ready',
+                  disconnected: 'Disconnected',
+                }[visualizerState]
+              }
+            </span>
+          </div>
           {remoteUsers.map((user) => (
             <div key={user.uid} className="hidden">
               <RemoteUser user={user} />
