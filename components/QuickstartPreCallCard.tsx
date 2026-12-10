@@ -56,16 +56,16 @@ export function QuickstartPreCallCard({
         <section className="fg-hero">
           <div className="fg-intro">
             <p className="fg-kicker">
-              <AudioLines size={16} /> Voice gaming assistant
+              <AudioLines size={16} /> WoW Forever voice quest guide
             </p>
             <h1>
-              Stay in your game.
+              Stay in WoW.
               <br />
-              <em>Just ask.</em>
+              <em>Ask Wren out loud.</em>
             </h1>
             <p className="fg-lede">
-              Find NPCs, check quest objectives, and ask follow-up questions out
-              loud while you play.
+              “Where is Deputy Willem?” Ask while you play. Wren reads the
+              directions aloud so you can find him without switching windows.
             </p>
             <div className="fg-start-actions">
               <button
@@ -91,7 +91,7 @@ export function QuickstartPreCallCard({
               </p>
             ) : (
               <small className="fg-hint">
-                Voice uses your microphone. Typing only needs your keyboard.
+                Start voice, allow microphone access, then leave this tab open in the background.
               </small>
             )}
           </div>

@@ -7,8 +7,8 @@ const siteUrl = process.env.SITE_URL
   || (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : 'http://localhost:3000');
-const title = 'Wren | Hands-free gaming assistant';
-const description = 'Stay in your game. Ask about NPC locations and quest objectives out loud. Explore Northshire in WoW Forever, Alliance Human levels 1–6.';
+const title = 'Wren | Voice Quest Guide for WoW Forever';
+const description = 'Ask for quest help out loud without switching out of WoW Forever. Wren tells you where to find NPCs and how to finish Northshire quests while you play.';
 
 export const viewport: Viewport = {
   width: 'device-width',
