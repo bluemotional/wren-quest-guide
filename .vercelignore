@@ -4,3 +4,7 @@
 supabase/.temp
 node_modules
 .next
+
+.wren
+docs
+*.tsbuildinfo

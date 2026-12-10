@@ -1,240 +1,84 @@
 'use client';
 
-import { useState, useRef, Suspense, useEffect, useCallback } from 'react';
-import dynamic from 'next/dynamic';
-
-import type { RTMClient } from 'agora-rtm';
-import type {
-  AgoraTokenData,
-  ClientStartRequest,
-  InputMode,
-  AgentResponse,
-  AgoraRenewalTokens,
-} from '../types/conversation';
-import { ErrorBoundary } from './ErrorBoundary';
-import { LoadingSkeleton } from './LoadingSkeleton';
+import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
+import { Mic, MicOff } from 'lucide-react';
+import { GuideCall, type GuideTurn } from '@/lib/guide-call';
+import type { InputMode } from '@/types/conversation';
 import { QuickstartPreCallCard } from './QuickstartPreCallCard';
-
-// Dynamically import the ConversationComponent with ssr disabled
-const ConversationComponent = dynamic(() => import('./ConversationComponent'), {
-  ssr: false,
-});
-
-// Dynamically import AgoraRTCProvider (browser-only).
-// The AgoraVoiceAI toolkit is initialized inside ConversationComponent after
-// the RTC join succeeds, so this wrapper only needs to provide the RTC client.
-const AgoraProvider = dynamic(
-  async () => {
-    const { AgoraRTCProvider, default: AgoraRTC } = await import(
-      'agora-rtc-react'
-    );
-    return {
-      default: function AgoraProviders({
-        children,
-      }: {
-        children: React.ReactNode;
-      }) {
-        // useRef persists across StrictMode's simulated unmount/remount, so only
-        // one RTC client is ever created per session (useMemo creates two in StrictMode).
-        const clientRef = useRef<ReturnType<
-          typeof AgoraRTC.createClient
-        > | null>(null);
-        if (!clientRef.current) {
-          clientRef.current = AgoraRTC.createClient({
-            mode: 'rtc',
-            codec: 'vp8',
-          });
-        }
-        return (
-          <AgoraRTCProvider client={clientRef.current}>
-            {children}
-          </AgoraRTCProvider>
-        );
-      },
-    };
-  },
-  { ssr: false },
-);
+import { QuickstartConversationLayout } from './QuickstartConversationLayout';
+import { QuickstartTranscriptPanel } from './QuickstartTranscriptPanel';
 
 export default function LandingPage() {
-  const [showConversation, setShowConversation] = useState(false);
-
-  // Preload heavy modules on mount so they're already cached when the user
-  // clicks "Try it Now" — eliminates the ~1.8s dynamic-import delay.
-  useEffect(() => {
-    import('agora-rtc-react').catch(() => {});
-    import('agora-rtm').catch(() => {});
-  }, []);
-  const [isLoading, setIsLoading] = useState(false);
+  const call = useRef<GuideCall | null>(null);
+  const [mode, setMode] = useState<InputMode | null>(null);
+  const [ready, setReady] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [status, setStatus] = useState('Connecting…');
+  const [turns, setTurns] = useState<GuideTurn[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [agoraData, setAgoraData] = useState<AgoraTokenData | null>(null);
-  const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
+  useEffect(() => {
+    const close = () => call.current?.close();
+    window.addEventListener('pagehide', close);
+    return () => { window.removeEventListener('pagehide', close); close(); };
+  }, []);
 
-  const [inputMode, setInputMode] = useState<InputMode>('voice');
+  function end(message: string | null = null) {
+    call.current?.close();
+    call.current = null;
+    setMode(null);
+    setReady(false);
+    setError(message);
+  }
 
-  const handleStartConversation = async (mode: InputMode) => {
-    setInputMode(mode);
-    setIsLoading(true);
+  async function start(input: InputMode) {
+    if (call.current) return;
+    setMode(input);
     setError(null);
-
+    setReady(false);
+    setStatus('Connecting…');
+    setTurns([]);
+    setMuted(false);
     try {
-      if (mode === 'voice') {
-        if (!navigator.mediaDevices?.getUserMedia)
-          throw new Error('Use HTTPS or localhost to enable the microphone.');
-        const permission = await navigator.mediaDevices.getUserMedia({ audio: true });
-        permission.getTracks().forEach((track) => track.stop());
+      const session = new GuideCall({
+        ready: () => { setReady(true); setStatus('Ready'); },
+        turns: setTurns,
+        state: state => setStatus(state.charAt(0).toUpperCase() + state.slice(1)),
+        ended: end,
+      });
+      call.current = session;
+      await session.start(input);
+      if (input === 'voice') {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        setDevices(devices.filter(d => d.kind === 'audioinput'));
       }
-      // 1. Fetch RTC token + channel
-      // console.log('Fetching Agora token...');
-      const agoraResponse = await fetch('/api/generate-agora-token');
-      const responseData = await agoraResponse.json();
-      // console.log('Agora token response: uid =', responseData.uid, 'channel =', responseData.channel);
-
-      if (!agoraResponse.ok) {
-        throw new Error(
-          `Failed to generate Agora token: ${JSON.stringify(responseData)}`,
-        );
-      }
-
-      // Connect signaling before starting the agent.
-      const { default: AgoraRTM } = await import('agora-rtm');
-      const rtm: RTMClient = new AgoraRTM.RTM(
-        process.env.NEXT_PUBLIC_AGORA_APP_ID!,
-        responseData.uid,
-      );
-      let agentData: AgentResponse;
-      try {
-        await rtm.login({ token: responseData.token });
-        await rtm.subscribe(responseData.channel);
-        const response = await fetch('/api/invite-agent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            requester_id: responseData.uid,
-            channel_name: responseData.channel,
-          } as ClientStartRequest),
-        });
-        if (!response.ok)
-          throw new Error(
-            'The voice guide could not join. Try again in a moment.',
-          );
-        agentData = await response.json();
-      } catch (err) {
-        await rtm.logout().catch(() => {});
-        throw err;
-      }
-
-      // 3. All dependencies ready — store state and show conversation
-      setRtmClient(rtm);
-      setAgoraData({ ...responseData, agentId: agentData?.agent_id });
-      setShowConversation(true);
     } catch (err) {
-      setError(
-        mode === 'voice' && err instanceof DOMException && err.name === 'NotAllowedError'
-          ? 'Allow microphone access for voice, or choose Type instead.'
-          : 'Could not reach Wren. Check your connection and try again.',
-      );
-      console.error('Error starting conversation:', err);
-    } finally {
-      setIsLoading(false);
+      end(err instanceof DOMException && err.name === 'NotAllowedError'
+        ? 'Allow microphone access for voice, or choose Type instead.'
+        : 'Could not connect to Wren. Please try again.');
     }
-  };
+  }
 
-  const handleTokenWillExpire = useCallback(
-    async (uid: string): Promise<AgoraRenewalTokens> => {
-      try {
-        const channel = agoraData?.channel;
-        if (!channel) {
-          throw new Error('Missing channel for token renewal');
-        }
-
-        // RTC and RTM tokens are renewed independently:
-        //   - RTC uses the browser client's assigned UID (passed in from ConversationComponent).
-        //   - RTM uses the same UID that was used during RTM login (agoraData.uid).
-        // Both are fetched in parallel to stay within the token-expiry grace-period window.
-        const [rtcResponse, rtmResponse] = await Promise.all([
-          fetch(`/api/generate-agora-token?channel=${channel}&uid=${uid}`),
-          fetch(
-            `/api/generate-agora-token?channel=${channel}&uid=${agoraData.uid}`,
-          ),
-        ]);
-        const [rtcData, rtmData] = await Promise.all([
-          rtcResponse.json(),
-          rtmResponse.json(),
-        ]);
-
-        if (!rtcResponse.ok || !rtmResponse.ok) {
-          throw new Error('Failed to generate renewal tokens');
-        }
-
-        return {
-          rtcToken: rtcData.token,
-          rtmToken: rtmData.token,
-        };
-      } catch (error) {
-        console.error('Error renewing token:', error);
-        throw error;
-      }
-    },
-    [agoraData],
-  );
-
-  const handleEndConversation = async () => {
-    // Stop the AI agent
-    if (agoraData?.agentId) {
-      try {
-        // console.log('Stopping agent:', agoraData.agentId);
-        const response = await fetch('/api/stop-conversation', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ agent_id: agoraData.agentId }),
-        });
-        if (!response.ok) {
-          console.error('Failed to stop agent:', await response.text());
-        }
-        // else console.log('Agent stopped successfully');
-      } catch (error) {
-        console.error('Error stopping agent:', error);
-      }
-    }
-
-    // Tear down RTM — owned here since we created it here
-    rtmClient?.logout().catch((err) => console.error('RTM logout error:', err));
-    setRtmClient(null);
-    setShowConversation(false);
-  };
-
-  return (
-    <>
-      {!showConversation ? (
-        <QuickstartPreCallCard
-          isLoading={isLoading}
-          error={error}
-          onStartConversation={handleStartConversation}
-        />
-      ) : agoraData && rtmClient ? (
-        <>
-          {/* Browser-only conversation mount: RTC provider, error boundary, and lazy-loaded call UI. */}
-          <Suspense fallback={<LoadingSkeleton />}>
-            <ErrorBoundary>
-              <AgoraProvider>
-                <ConversationComponent
-                  inputMode={inputMode}
-                  agoraData={agoraData}
-                  rtmClient={rtmClient}
-                  onTokenWillExpire={handleTokenWillExpire}
-                  onEndConversation={handleEndConversation}
-                />
-              </AgoraProvider>
-            </ErrorBoundary>
-          </Suspense>
-        </>
-      ) : (
-        /* Fallback if session bootstrap partially succeeded but required state is missing. */
-        <p className="text-sm text-muted-foreground">
-          Failed to load conversation data.
-        </p>
-      )}
-    </>
-  );
+  if (!mode) return <QuickstartPreCallCard isLoading={false} error={error} onStartConversation={start} />;
+  return <QuickstartConversationLayout
+    onEndConversation={() => end()}
+    statusPanel={<span role="status">{ready ? 'Connected' : 'Connecting…'}</span>}
+    pipelineMetrics={null}
+    visualizer={<div className="fg-signal" data-state={status === 'Speaking' ? 'talking' : 'listening'}>
+      <Image className="fg-guide-portrait" src="/mara-field-scout.webp" alt="Wren with her compass and map" fill sizes="(max-width: 760px) 100vw, 55vw" priority />
+      <span className="fg-guide-name">Wren <small>Field scout</small></span>
+      <span role="status">{status}</span>
+    </div>}
+    controls={mode === 'voice' && <div className="mx-auto flex w-fit items-center gap-3 rounded-full px-4 py-2" role="group" aria-label="Audio controls">
+      <button aria-label={muted ? 'Unmute microphone' : 'Mute microphone'} onClick={() => {
+        call.current?.mute(!muted); setMuted(!muted);
+      }}>{muted ? <MicOff size={20}/> : <Mic size={20}/>}</button>
+      {devices.length > 0 && <select aria-label="Microphone" onChange={event => {
+        void call.current?.selectMic(event.target.value).catch(() => setStatus('Microphone unavailable'));
+      }}>{devices.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || 'Microphone ' + (i + 1)}</option>)}</select>}
+    </div>}
+    transcriptPanel={<QuickstartTranscriptPanel agentUID="1" messageList={turns} currentInProgressMessage={null}
+      canSend={ready} onSend={text => call.current?.ask(text) ?? Promise.reject()} />}
+  />;
 }

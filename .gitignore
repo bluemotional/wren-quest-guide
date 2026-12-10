@@ -140,3 +140,5 @@ dist
 .agora/
 supabase/.temp/
 *.tsbuildinfo
+
+.wren/

@@ -4,7 +4,7 @@ An English hands-free quest companion for WoW Forever, Alliance Human levels 1â€
 
 ## Run locally
 
-Use Node 22+ and pnpm. Run `pnpm install` then `pnpm dev`. Set NEXT_PUBLIC_AGORA_APP_ID and NEXT_AGORA_APP_CERTIFICATE in .env.local or use Agora CLI quickstart env write with the Next.js template. The Agora project needs ConvoAI and RTM. The server-only certificate must stay out of Git and the client bundle.
+Use Node 22+ and pnpm. Run `pnpm install` then `pnpm dev`. Set AGORA_APP_ID and NEXT_AGORA_APP_CERTIFICATE in .env.local or use Agora CLI quickstart env write with the Next.js template. The Agora project needs ConvoAI and RTM. The relay runs Agora RTC and RTM in a private server-side Chromium context. The visitor connects to Wren over a same-origin WebSocket. Set AGORA_APP_ID and the certificate only on the server. For local development, install Chrome or set CHROMIUM_PATH to its executable. Vercel uses bundled Chromium in a Node.js Function with Fluid compute.
 
 ## Connect Supabase
 
