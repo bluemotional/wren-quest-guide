@@ -67,14 +67,18 @@ export default function LandingPage() {
   const [error, setError] = useState<string | null>(null);
   const [agoraData, setAgoraData] = useState<AgoraTokenData | null>(null);
   const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
-  const [agentJoinError, setAgentJoinError] = useState(false);
+
 
   const handleStartConversation = async () => {
     setIsLoading(true);
     setError(null);
-    setAgentJoinError(false);
+
 
     try {
+      if (!navigator.mediaDevices?.getUserMedia)
+        throw new Error('Use HTTPS or localhost to enable the microphone.');
+      const permission = await navigator.mediaDevices.getUserMedia({audio:true});
+      permission.getTracks().forEach(track => track.stop());
       // 1. Fetch RTC token + channel
       // console.log('Fetching Agora token...');
       const agoraResponse = await fetch('/api/generate-agora-token');
@@ -87,52 +91,30 @@ export default function LandingPage() {
         );
       }
 
-      // 2. Run agent invite and RTM setup in parallel — both only need the token response.
-      //    RTM must be ready before ConversationComponent mounts so AgoraVoiceAI
-      //    can subscribe immediately. Agent invite is non-fatal.
-      const [agentData, rtm] = await Promise.all([
-        // 2a. Start the AI agent
-        fetch('/api/invite-agent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            requester_id: responseData.uid,
-            channel_name: responseData.channel,
-          } as ClientStartRequest),
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              setAgentJoinError(true);
-              return null;
-            }
-            return res.json() as Promise<AgentResponse>;
-          })
-          .catch((err) => {
-            console.error('Failed to start conversation with agent:', err);
-            setAgentJoinError(true);
-            return null;
-          }),
-
-        // 2b. Set up RTM (dynamically imported to keep it client-only)
-        (async () => {
-          const { default: AgoraRTM } = await import('agora-rtm');
-          const rtm: RTMClient = new AgoraRTM.RTM(
-            process.env.NEXT_PUBLIC_AGORA_APP_ID!,
-            responseData.uid,
-          );
-          await rtm.login({ token: responseData.token });
-          await rtm.subscribe(responseData.channel);
-          // console.log('RTM ready, channel:', responseData.channel);
-          return rtm;
-        })(),
-      ]);
+      // Connect signaling before starting the agent.
+      const { default: AgoraRTM } = await import('agora-rtm');
+      const rtm: RTMClient = new AgoraRTM.RTM(process.env.NEXT_PUBLIC_AGORA_APP_ID!, responseData.uid);
+      let agentData: AgentResponse;
+      try {
+        await rtm.login({ token: responseData.token });
+        await rtm.subscribe(responseData.channel);
+        const response = await fetch('/api/invite-agent', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({requester_id:responseData.uid, channel_name:responseData.channel} as ClientStartRequest),
+        });
+        if (!response.ok) throw new Error('The voice guide could not join. Try again in a moment.');
+        agentData = await response.json();
+      } catch (err) {
+        await rtm.logout().catch(() => {});
+        throw err;
+      }
 
       // 3. All dependencies ready — store state and show conversation
       setRtmClient(rtm);
       setAgoraData({ ...responseData, agentId: agentData?.agent_id });
       setShowConversation(true);
     } catch (err) {
-      setError('Failed to start conversation. Please try again.');
+      setError(err instanceof DOMException && err.name === 'NotAllowedError' ? 'Allow microphone access in your browser, then start voice again.' : 'Could not start voice. Check your microphone and connection, then try again.');
       console.error('Error starting conversation:', err);
     } finally {
       setIsLoading(false);
@@ -226,13 +208,6 @@ export default function LandingPage() {
             />
           ) : agoraData && rtmClient ? (
             <>
-              {/* Non-fatal invite warning: the browser session can still render even if agent start failed. */}
-              {agentJoinError && (
-                <div className="p-3 bg-destructive/10 rounded-md text-destructive text-sm max-w-sm">
-                  Failed to connect with AI agent. The conversation may not work
-                  as expected.
-                </div>
-              )}
               {/* Browser-only conversation mount: RTC provider, error boundary, and lazy-loaded call UI. */}
               <Suspense fallback={<LoadingSkeleton />}>
                 <ErrorBoundary>
