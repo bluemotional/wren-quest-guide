@@ -1,19 +1,52 @@
 # Wren
 
-An English hands-free quest companion for WoW Forever, Alliance Human levels 1–6. Start voice, allow microphone access, and leave the desktop tab open. Interrupt or ask follow-up questions naturally. Choose **Type instead** to start without microphone access, or type during a voice call. Wren replies aloud and in the transcript. The 30 quest entries are references rather than a prescribed route.
+Wren is an English-speaking quest guide for WoW Forever. When you can’t find an NPC, ask “Where is Deputy Willem?” and listen to the directions while you keep playing. Wren covers 30 quests for Alliance Human characters in Northshire, levels 1–6. You can ask about any of them in any order.
+
+**[Try Wren](https://wren-quest-guide.vercel.app)**
+
+Choose **Start voice**, allow microphone access, and switch back to the game. You can interrupt Wren mid-answer or follow up with “Where do I turn that in?” Choose **Type instead** to start without a microphone. Both modes give you spoken answers and a live transcript.
+
+## How it works
+
+| Technology | What it does in Wren |
+| --- | --- |
+| Next.js, React, TypeScript and the Web Audio API | The web app captures the player’s microphone, accepts typed questions, plays replies and displays the conversation. |
+| Supabase Database and Edge Functions | Postgres stores the Northshire quest notes in `guide_chapters`. At the start of each production call, the `guide-context` Edge Function reads the published chapter under row-level security and returns the notes that ground Wren’s answers. |
+| Agora Conversational AI Engine | Deepgram Nova-3 transcribes speech, OpenAI GPT-4o mini answers using the quest notes, and MiniMax speaks the reply with its English Calm Woman voice. Agora handles turn-taking and interruptions. |
+| Vercel, Node.js and WebSockets | A server-side relay runs Agora RTC and RTM in a private Chromium session. The player’s browser exchanges audio and text with Wren over one WebSocket. The Agora App ID and certificate stay on the server. |
 
 ## Run locally
 
-Use Node 22+ and pnpm. Run `pnpm install` then `pnpm dev`. Set AGORA_APP_ID and NEXT_AGORA_APP_CERTIFICATE in .env.local or use Agora CLI quickstart env write with the Next.js template. The Agora project needs ConvoAI and RTM. The relay runs Agora RTC and RTM in a private server-side Chromium context. The visitor connects to Wren over a same-origin WebSocket. Set AGORA_APP_ID and the certificate only on the server. For local development, install Chrome or set CHROMIUM_PATH to its executable. Vercel uses bundled Chromium in a Node.js Function with Fluid compute.
+Use Node.js 24 and pnpm. Enable Conversational AI and RTM in your Agora project. Create a local `.env.local` file with your own server-side configuration:
 
-## Connect Supabase
+```dotenv
+AGORA_APP_ID=your_app_id
+NEXT_AGORA_APP_CERTIFICATE=your_app_certificate
+```
 
-In your selected competition project, apply the two migrations in order and deploy the public, read-only guide-context function. With the Supabase CLI: `supabase link --project-ref YOUR_REF`, `supabase db push`, then `supabase functions deploy guide-context`. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to the Next.js server environment and restart. This calls the deployed Edge Function, which selects the published chapter from Postgres using RLS. Production requires this connection; development alone can use the bundled snapshot if neither variable is set.
+The relay uses Chrome or Chromium. On macOS it detects Chrome in the standard Applications folder. For another installation, set `CHROMIUM_PATH` to the browser executable.
 
-## Verification
+```sh
+pnpm install
+pnpm dev
+```
 
-Run `pnpm typecheck`, `pnpm lint`, and `pnpm build`. Open the site using HTTPS or localhost. Start voice, switch to another tab, ask “Where is Deputy Willem?”, then interrupt with “Who takes A Threat Within?” End the call on return.
+Open [localhost:3000](http://localhost:3000). Local development uses the bundled quest notes when both Supabase variables are omitted.
 
-## Credits
+### Connect your own Supabase project
 
-The Agora voice session flow is adapted from the MIT-licensed AgoraIO-Conversational-AI/agent-quickstart-nextjs official example at commit 24374411cdd809701e2a39466f4f97d52e23f173. See licenses/Agora-quickstart.txt. Free guide data and its adaptations are CC BY-NC-SA 4.0; see licenses/Guide-data.md and /sources. Regenerate the data with python3 scripts/import-northshire.py.
+Run these commands from the repository root to create the guide table, seed the chapter and deploy its read-only Edge Function:
+
+```sh
+supabase link --project-ref YOUR_PROJECT_REF
+supabase db push
+supabase functions deploy guide-context
+```
+
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the server environment, then restart Wren. Production requires both. To check a build, run `pnpm typecheck`, `pnpm lint` and `pnpm build`.
+
+## Credits and licenses
+
+The quest data is adapted from RestedXP’s **free English Northshire guide**. The adapted data uses **CC BY-NC-SA 4.0** (Attribution–NonCommercial–ShareAlike). [Source and adaptation notes](licenses/Guide-data.md)
+
+The Agora quickstart code used by Wren is licensed under the [MIT License](licenses/Agora-quickstart.txt).
