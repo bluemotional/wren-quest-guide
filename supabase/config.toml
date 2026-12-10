@@ -1,0 +1,3 @@
+project_id = "northshire-fieldguide"
+[functions.guide-context]
+verify_jwt = false

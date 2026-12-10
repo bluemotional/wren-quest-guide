@@ -1,0 +1,3 @@
+Guide records in data/northshire.json and the corresponding SQL seed are adapted from RestedXP's free English RXPGuides chapter, copyright its respective authors. Source revision 1de98e5234f31b4c8baab99d9cb7ef9b00d26128. The same CC BY-NC-SA 4.0 terms apply to the adapted data. Changes include extraction of conditions, NPC names and task actions, coordinate conversion and formatting.
+https://github.com/RestedXP/RXPGuides/blob/1de98e5234f31b4c8baab99d9cb7ef9b00d26128/Guides/forever/Alliance-1-13_Human.lua
+https://github.com/RestedXP/RXPGuides/blob/1de98e5234f31b4c8baab99d9cb7ef9b00d26128/LICENSE
