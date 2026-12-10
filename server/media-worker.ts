@@ -6,7 +6,7 @@ import { DEFAULT_AGENT_UID } from '../lib/agora';
 
 export type WorkerConfig = { appId: string; token: string; uid: number; channel: string; voice: boolean; rate: number };
 export type GuideTurn = { uid: number; turn_id: number; text: string; createdAt: number };
-type GuideEvent = { type: 'turns'; turns: GuideTurn[] } | { type: 'state'; state: string } | { type: 'ready' | 'error' };
+type GuideEvent = { type: 'turns'; turns: GuideTurn[] } | { type: 'state'; state: string } | { type: 'ready' | 'error' | 'interrupted' };
 
 declare global {
   interface Window {
@@ -56,6 +56,7 @@ async function join({ appId, token, uid, channel, voice, rate }: WorkerConfig) {
     void window.guideEvent({ type: 'state', state: event.state });
   });
   ai.on(AgoraVoiceAIEvents.AGENT_ERROR, () => { void window.guideEvent({ type: 'error' }); });
+  ai.on(AgoraVoiceAIEvents.AGENT_INTERRUPTED, () => { void window.guideEvent({ type: 'interrupted' }); });
   ai.subscribeMessage(channel);
   window.guideAsk = (text) => ai.sendText(String(DEFAULT_AGENT_UID), {
     messageType: ChatMessageType.TEXT, text, priority: ChatMessagePriority.INTERRUPTED, responseInterruptable: true,

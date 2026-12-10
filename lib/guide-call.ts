@@ -15,6 +15,8 @@ export class GuideCall {
   private worklet?: AudioWorkletNode;
   private socket?: WebSocket;
   private nextPlayback = 0;
+  private readonly scheduled = new Set<AudioBufferSourceNode>();
+  private opening = true;
   private closed = false;
   private ready = false;
   private ack?: { resolve: () => void; reject: () => void };
@@ -46,7 +48,11 @@ export class GuideCall {
       const event = JSON.parse(data);
       switch (event.type) {
         case 'ready': this.ready = true; this.events.ready(); break;
-        case 'turns': this.events.turns(event.turns); break;
+        case 'turns':
+          if (this.opening && event.turns.some((turn: GuideTurn) => turn.uid === 0 && turn.text)) this.opening = false;
+          this.events.turns(event.turns);
+          break;
+        case 'interrupted': this.clearPlayback(); break;
         case 'state': this.events.state(event.state); break;
         case 'sent': this.settle(true); break;
         case 'send-failed': this.settle(false); break;
@@ -65,16 +71,32 @@ export class GuideCall {
     if (frame.byteLength < 6) return;
     const rate = new DataView(frame).getUint32(0, true);
     const samples = new Int16Array(frame, 4);
+    const now = this.audio.currentTime;
+    // Leave enough headroom for the first burst of audio on a new connection.
+    // Refill only on underrun so frames already queued always play contiguously.
+    const reserve = this.opening ? 0.30 : 0.12;
+    if (this.nextPlayback < now + 0.004) this.nextPlayback = now + reserve;
+    // Recover conversational latency during silence without dropping spoken syllables.
+    if (this.nextPlayback - now > reserve + 0.08 && samples.every(sample => Math.abs(sample) <= 2)) return;
     const buffer = this.audio.createBuffer(1, samples.length, rate);
     const channel = buffer.getChannelData(0);
     for (let i = 0; i < samples.length; i++) channel[i] = samples[i] / 32768;
-    this.nextPlayback = Math.max(this.audio.currentTime + 0.015, this.nextPlayback);
-    if (this.nextPlayback > this.audio.currentTime + 0.35) return;
     const source = this.audio.createBufferSource();
     source.buffer = buffer;
     source.connect(this.audio.destination);
+    this.scheduled.add(source);
+    source.onended = () => {
+      source.disconnect();
+      this.scheduled.delete(source);
+    };
     source.start(this.nextPlayback);
     this.nextPlayback += buffer.duration;
+  }
+
+  private clearPlayback() {
+    for (const source of this.scheduled) source.stop();
+    this.scheduled.clear();
+    this.nextPlayback = 0;
   }
 
   async selectMic(deviceId?: string) {
@@ -103,6 +125,7 @@ export class GuideCall {
   ask(text: string) {
     return new Promise<void>((resolve, reject) => {
       if (!this.ready || this.socket?.readyState !== WebSocket.OPEN || this.ack) { reject(); return; }
+      this.opening = false;
       this.ack = { resolve, reject };
       this.ackTimeout = setTimeout(() => this.settle(false), 8000);
       this.socket.send(JSON.stringify({ type: 'ask', text }));
@@ -110,6 +133,7 @@ export class GuideCall {
   }
   close() {
     this.closed = true;
+    this.clearPlayback();
     this.settle(false);
     this.socket?.close();
     this.worklet?.disconnect();
