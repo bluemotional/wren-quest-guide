@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import {
   AudioLines,
@@ -136,7 +135,12 @@ export function QuickstartPreCallCard({
           </div>
         </section>
       </main>
-      <footer className="fg-wrap pb-5 text-xs text-stone-400"><Link href="/sources" className="hover:underline">Guide credits</Link></footer>
+      <footer className="fg-wrap pb-5 text-xs text-stone-400">
+        Quest notes adapted from{' '}
+        <a className="underline" href="https://github.com/RestedXP/RXPGuides/blob/1de98e5234f31b4c8baab99d9cb7ef9b00d26128/Guides/forever/Alliance-1-13_Human.lua">RestedXP</a>
+        {' · '}
+        <a className="underline" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>
+      </footer>
     </div>
   );
 }
