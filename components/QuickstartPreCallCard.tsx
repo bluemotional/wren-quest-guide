@@ -3,7 +3,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
-  ArrowUpRight,
   AudioLines,
   ChevronRight,
   LocateFixed,
@@ -106,9 +105,6 @@ export function QuickstartPreCallCard({
         <section className="fg-examples" aria-labelledby="example-heading">
           <div className="fg-section-title">
             <h2 id="example-heading">Try a question</h2>
-            <Link href="/sources">
-              Browse 30 quests <ArrowUpRight size={15} />
-            </Link>
           </div>
           <div className="fg-example-body">
             <div
@@ -140,6 +136,7 @@ export function QuickstartPreCallCard({
           </div>
         </section>
       </main>
+      <footer className="fg-wrap pb-5 text-xs text-stone-400"><Link href="/sources" className="hover:underline">Guide credits</Link></footer>
     </div>
   );
 }

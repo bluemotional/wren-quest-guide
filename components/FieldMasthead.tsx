@@ -1,13 +1,7 @@
 import Link from 'next/link';
-import { AudioLines, BookOpen, Compass } from 'lucide-react';
+import { AudioLines, Compass } from 'lucide-react';
 
-export function FieldMasthead({
-  active = 'voice',
-  inCall = false,
-}: {
-  active?: 'voice' | 'sources';
-  inCall?: boolean;
-}) {
+export function FieldMasthead({ inCall = false }: { inCall?: boolean }) {
   const brand = (
     <>
       <span className="fg-mark">
@@ -26,31 +20,10 @@ export function FieldMasthead({
             {brand}
           </Link>
         )}
-        {inCall ? (
+        {inCall && (
           <span className="fg-navitem current">
             <AudioLines size={16} /> Voice session
           </span>
-        ) : (
-          <nav aria-label="Main navigation">
-            <Link
-              href="/"
-              aria-current={active === 'voice' ? 'page' : undefined}
-              className={'fg-navitem ' + (active === 'voice' ? 'current' : '')}
-            >
-              <AudioLines size={16} />
-              Voice guide
-            </Link>
-            <Link
-              href="/sources"
-              aria-current={active === 'sources' ? 'page' : undefined}
-              className={
-                'fg-navitem ' + (active === 'sources' ? 'current' : '')
-              }
-            >
-              <BookOpen size={16} />
-              Quest index
-            </Link>
-          </nav>
         )}
       </div>
     </header>
