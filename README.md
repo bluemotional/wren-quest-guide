@@ -1,6 +1,6 @@
-# Northshire Field Guide
+# Wren
 
-An English hands-free quest companion for WoW Forever, Alliance Human levels 1–6. Start voice, allow microphone access, and leave the desktop tab open. Interrupt or ask follow-up questions naturally. The 30 quest entries are references rather than a prescribed route.
+An English hands-free quest companion for WoW Forever, Alliance Human levels 1–6. Start voice, allow microphone access, and leave the desktop tab open. Interrupt or ask follow-up questions naturally. Choose **Type instead** to start without microphone access, or type during a voice call. Wren replies aloud and in the transcript. The 30 quest entries are references rather than a prescribed route.
 
 ## Run locally
 

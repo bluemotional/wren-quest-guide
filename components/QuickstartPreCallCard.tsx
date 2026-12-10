@@ -1,10 +1,12 @@
 'use client';
 import { useState } from 'react';
 import Image from 'next/image';
+import type { InputMode } from '@/types/conversation';
 import {
   AudioLines,
   ChevronRight,
   LocateFixed,
+  Keyboard,
   MapPin,
   Mic,
   ScrollText,
@@ -38,7 +40,7 @@ const examples = [
 type Props = {
   isLoading: boolean;
   error: string | null;
-  onStartConversation: () => void;
+  onStartConversation: (mode: InputMode) => void;
 };
 export function QuickstartPreCallCard({
   isLoading,
@@ -65,22 +67,31 @@ export function QuickstartPreCallCard({
               Find NPCs, check quest objectives, and ask follow-up questions out
               loud while you play.
             </p>
-            <button
-              className="fg-primary"
-              onClick={onStartConversation}
-              disabled={isLoading}
-            >
-              <Mic size={19} />
-              {isLoading ? 'Connecting…' : 'Start voice'}
-              <ChevronRight size={17} />
-            </button>
+            <div className="fg-start-actions">
+              <button
+                className="fg-primary"
+                onClick={() => onStartConversation('voice')}
+                disabled={isLoading}
+              >
+                <Mic size={19} />
+                {isLoading ? 'Connecting…' : 'Start voice'}
+                <ChevronRight size={17} />
+              </button>
+              <button
+                className="fg-type-start"
+                disabled={isLoading}
+                onClick={() => onStartConversation('text')}
+              >
+                <Keyboard size={18} /> Type instead
+              </button>
+            </div>
             {error ? (
               <p className="fg-error" role="alert">
                 {error}
               </p>
             ) : (
               <small className="fg-hint">
-                Allow microphone access to begin.
+                Voice uses your microphone. Typing only needs your keyboard.
               </small>
             )}
           </div>

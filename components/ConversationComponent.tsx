@@ -15,6 +15,8 @@ import {
   AgoraVoiceAI,
   AgoraVoiceAIEvents,
   AgentState,
+  ChatMessagePriority,
+  ChatMessageType,
   MessageSalStatus,
   TranscriptHelperMode,
   type TranscriptHelperItem,
@@ -92,12 +94,14 @@ function isRtmSalStatusPayload(value: unknown): value is RtmSalStatusPayload {
 
 export default function ConversationComponent({
   agoraData,
+  inputMode,
   rtmClient,
   onTokenWillExpire,
   onEndConversation,
 }: ConversationComponentProps) {
   const client = useRTCClient();
   const remoteUsers = useRemoteUsers();
+  const [toolkitReady, setToolkitReady] = useState(false);
   const [isEnabled, setIsEnabled] = useState(true);
   const [isAgentConnected, setIsAgentConnected] = useState(false);
   const [isConnectionDetailsOpen, setIsConnectionDetailsOpen] = useState(false);
@@ -172,7 +176,7 @@ export default function ConversationComponent({
   // synchronously before the timeout, so only the real second mount's timer fires.
   // Do NOT pass `isEnabled` — that ties track lifetime to mute state and breaks the Web Audio
   // graph inside MicButtonWithVisualizer. Mute uses track.setEnabled() only.
-  const { localMicrophoneTrack } = useLocalMicrophoneTrack(isReady);
+  const { localMicrophoneTrack } = useLocalMicrophoneTrack(isReady && inputMode === 'voice');
 
   // ENABLE_AUDIO_PTS is a module-level SDK parameter (not on the client instance).
   // It must be set before publishing audio for transcript timing to be accurate.
@@ -283,8 +287,17 @@ export default function ConversationComponent({
         });
         // subscribeMessage binds the toolkit to both RTC stream messages and RTM payloads.
         ai.subscribeMessage(agoraData.channel);
+        setToolkitReady(true);
       } catch (error) {
         if (!cancelled) {
+          addConnectionIssue({
+            id: 'text-signaling',
+            source: 'rtm',
+            agentUserId: agentUID,
+            code: 'SIGNALING',
+            message: 'Messaging could not connect. End this session and try again.',
+            timestamp: Date.now(),
+          });
           console.error('[AgoraVoiceAI] init failed:', error);
         }
       }
@@ -292,6 +305,7 @@ export default function ConversationComponent({
 
     return () => {
       cancelled = true;
+      setToolkitReady(false);
       try {
         const ai = AgoraVoiceAI.getInstance();
         if (ai) {
@@ -369,6 +383,9 @@ export default function ConversationComponent({
   // INTERRUPTED must be included — if the agent's first turn is cut off,
   // messageList stays empty and the first interrupted turn is never shown.
   const messageList = useMemo(() => getMessageList(transcript), [transcript]);
+
+  // The agent joins RTC before it is ready for its first text question.
+  const greetingReceived = messageList.some((message) => String(message.uid) === agentUID);
 
   const currentInProgressMessage = useMemo(() => {
     // The live partial turn renders separately from the completed history list.
@@ -485,6 +502,13 @@ export default function ConversationComponent({
           messageList={messageList}
           currentInProgressMessage={currentInProgressMessage}
           agentUID={agentUID}
+          canSend={toolkitReady && isAgentConnected && greetingReceived && connectionState === 'CONNECTED'}
+          onSend={(text) => AgoraVoiceAI.getInstance().sendText(agentUID, {
+            messageType: ChatMessageType.TEXT,
+            text,
+            priority: ChatMessagePriority.INTERRUPTED,
+            responseInterruptable: true,
+          })}
         />
       }
       visualizer={
@@ -497,13 +521,13 @@ export default function ConversationComponent({
             <Image
               className="fg-guide-portrait"
               src="/mara-field-scout.webp"
-              alt="Mara, your field guide, with a compass and folded map"
+              alt="Wren, your field guide, with a compass and folded map"
               fill
               sizes="(max-width: 760px) 100vw, 55vw"
               priority
             />
             <span className="fg-guide-name">
-              Mara <small>Field scout</small>
+              Wren <small>Field scout</small>
             </span>
             <span role="status">
               {
@@ -526,7 +550,7 @@ export default function ConversationComponent({
           ))}
         </div>
       }
-      controls={
+      controls={inputMode === 'voice' && (
         <div
           className="mx-auto flex w-fit items-center gap-3 rounded-full border border-border bg-card/80 px-4 py-2 backdrop-blur-md"
           role="group"
@@ -546,7 +570,7 @@ export default function ConversationComponent({
           </div>
           <MicrophoneSelector localMicrophoneTrack={localMicrophoneTrack} />
         </div>
-      }
+      )}
       onEndConversation={handleEndConversation}
     />
   );

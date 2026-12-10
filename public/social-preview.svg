@@ -3,7 +3,7 @@
 <rect width="1200" height="630" fill="url(#bg)"/><rect x="28" y="28" width="1144" height="574" rx="12" fill="none" stroke="#e7cb89" stroke-opacity=".25"/>
 <path d="M820 90v450M760 150h340M760 480h340" stroke="#e7cb89" stroke-opacity=".12"/>
 <g transform="translate(810 190) scale(1.1)"><circle cx="128" cy="128" r="91" fill="none" stroke="#e7cb89" stroke-width="7"/><path d="M128 48v18m0 124v18M48 128h18m124 0h18" stroke="#e7cb89" stroke-width="6"/><path d="m152 85-12 55-55 31 30-57Z" fill="#e7cb89"/><path d="m152 85-37 29 25 26Z" fill="#faf2d8"/></g>
-<g font-family="Georgia, serif" fill="#f6edd8"><text x="76" y="196" font-size="70">Northshire</text><text x="76" y="274" font-size="70" fill="#e7cb89">Field Guide</text></g>
+<g font-family="Georgia, serif" fill="#f6edd8"><text x="76" y="196" font-size="70">Wren</text><text x="76" y="274" font-size="70" fill="#e7cb89">Field Guide</text></g>
 <g font-family="Arial, sans-serif"><text x="78" y="102" font-size="19" letter-spacing="3" fill="#e7cb89">WOW FOREVER · NORTHSHIRE · LEVELS 1–6</text>
 <text x="78" y="350" font-size="31" fill="#f6edd8">Your quest guide. Just ask.</text><text x="78" y="405" font-size="24" fill="#c8d3c7">Find NPCs. Follow quest steps. Keep playing.</text>
 <path d="M82 493v18m12-29v40m12-50v60m12-50v40m12-29v18" stroke="#e7cb89" stroke-width="5" stroke-linecap="round"/>

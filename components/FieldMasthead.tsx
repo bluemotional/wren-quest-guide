@@ -7,7 +7,7 @@ export function FieldMasthead({ inCall = false }: { inCall?: boolean }) {
       <span className="fg-mark">
         <Compass size={23} />
       </span>
-      <span>Field Guide</span>
+      <span>Wren</span>
     </>
   );
   return (
@@ -22,7 +22,7 @@ export function FieldMasthead({ inCall = false }: { inCall?: boolean }) {
         )}
         {inCall && (
           <span className="fg-navitem current">
-            <AudioLines size={16} /> Voice session
+            <AudioLines size={16} /> Guide session
           </span>
         )}
       </div>

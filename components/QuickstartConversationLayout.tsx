@@ -26,10 +26,10 @@ export function QuickstartConversationLayout({
           <div>
             <p className="fg-kicker">
               <AudioLines size={15} />
-              Voice session
+              Guide session
             </p>
             <h1>
-              Talk to <em>Mara.</em>
+              Ask <em>Wren.</em>
             </h1>
           </div>
           <button
@@ -50,7 +50,7 @@ export function QuickstartConversationLayout({
             <div className="fg-studio-orb">{visualizer}</div>
             <div className="fg-studio-controls">
               {controls}
-              <p>Speak freely or interrupt to ask a follow-up.</p>
+              <p>{controls ? 'Speak or type a question. Interrupt whenever you need.' : 'Microphone off. Type a question to hear Wren’s answer.'}</p>
             </div>
           </section>
           {transcriptPanel}

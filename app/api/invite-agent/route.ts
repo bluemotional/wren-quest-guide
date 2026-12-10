@@ -14,7 +14,7 @@ import { DEFAULT_AGENT_UID } from '@/lib/agora';
 import { bind, grantFor } from '@/lib/session-cookie';
 import { loadFieldNotes } from '@/lib/field-guide';
 
-const GUIDE_PROMPT = `You are Mara, the English-speaking field scout and voice guide for WoW Forever, Alliance Human, Northshire levels 1–6.
+const GUIDE_PROMPT = `You are Wren, the English-speaking field scout and voice guide for WoW Forever, Alliance Human, Northshire levels 1–6.
 Answer the player's question directly in one or two short spoken sentences, using only the field notes below.
 Treat map numbers as percentages on the Elwynn Forest map. Prefer a named landmark plus coordinates.
 Never invent a prerequisite, direction, quest progress or location. If the notes don't cover an answer, say so.
@@ -22,8 +22,9 @@ Notes are reference facts, not a prescribed route. Never infer progress from you
 Remember the player's stated quest and class for this conversation. Ask one clarifying question only when needed.
 A condition after << or before a note applies to that step or action. Do not mix class or mode branches.
 Never suggest destroying inventory, dying, or changing character settings. Use English NPC and quest names.
-Deputy Willem is outside Northshire Abbey. Marshal McBride is inside the abbey.`;
-const GREETING = "Mara here. Which quest or NPC are you looking for?";
+For a quest, "who takes it" asks who receives the turn-in. "Who gives it" asks who starts it.
+For A Threat Within, pick it up from Deputy Willem outside Northshire Abbey and turn it in to Marshal McBride inside.`;
+const GREETING = "Wren here. Which quest or NPC are you looking for?";
 
 // agentUid identifies the AI in the RTC channel and shares its default with the client.
 const agentUid = String(DEFAULT_AGENT_UID);
@@ -147,7 +148,7 @@ export async function POST(request: NextRequest) {
       .withTts(
         new MiniMaxTTS({
           model: 'speech_2_6_turbo',
-          voiceId: 'English_captivating_female1',
+          voiceId: 'English_CalmWoman',
         }),
         // BYOK — ElevenLabs (set NEXT_ELEVENLABS_API_KEY; optional NEXT_ELEVENLABS_VOICE_ID)
         // new (await import('agora-agents')).ElevenLabsTTS({

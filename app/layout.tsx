@@ -7,7 +7,7 @@ const siteUrl = process.env.SITE_URL
   || (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : 'http://localhost:3000');
-const title = 'Field Guide | Hands-free gaming assistant';
+const title = 'Wren | Hands-free gaming assistant';
 const description = 'Stay in your game. Ask about NPC locations and quest objectives out loud. Explore Northshire in WoW Forever, Alliance Human levels 1–6.';
 
 export const viewport: Viewport = {
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
       url: '/social-preview.png',
       width: 1200,
       height: 630,
-      alt: 'Northshire Field Guide — your English voice companion for WoW Forever, levels 1–6.',
+      alt: 'Wren — your English voice companion for WoW Forever, levels 1–6.',
     }],
   },
   twitter: {

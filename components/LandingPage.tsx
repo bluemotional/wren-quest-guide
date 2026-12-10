@@ -7,6 +7,7 @@ import type { RTMClient } from 'agora-rtm';
 import type {
   AgoraTokenData,
   ClientStartRequest,
+  InputMode,
   AgentResponse,
   AgoraRenewalTokens,
 } from '../types/conversation';
@@ -69,17 +70,20 @@ export default function LandingPage() {
   const [agoraData, setAgoraData] = useState<AgoraTokenData | null>(null);
   const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
 
-  const handleStartConversation = async () => {
+  const [inputMode, setInputMode] = useState<InputMode>('voice');
+
+  const handleStartConversation = async (mode: InputMode) => {
+    setInputMode(mode);
     setIsLoading(true);
     setError(null);
 
     try {
-      if (!navigator.mediaDevices?.getUserMedia)
-        throw new Error('Use HTTPS or localhost to enable the microphone.');
-      const permission = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-      });
-      permission.getTracks().forEach((track) => track.stop());
+      if (mode === 'voice') {
+        if (!navigator.mediaDevices?.getUserMedia)
+          throw new Error('Use HTTPS or localhost to enable the microphone.');
+        const permission = await navigator.mediaDevices.getUserMedia({ audio: true });
+        permission.getTracks().forEach((track) => track.stop());
+      }
       // 1. Fetch RTC token + channel
       // console.log('Fetching Agora token...');
       const agoraResponse = await fetch('/api/generate-agora-token');
@@ -126,9 +130,9 @@ export default function LandingPage() {
       setShowConversation(true);
     } catch (err) {
       setError(
-        err instanceof DOMException && err.name === 'NotAllowedError'
-          ? 'Allow microphone access in your browser, then start voice again.'
-          : 'Could not start voice. Check your microphone and connection, then try again.',
+        mode === 'voice' && err instanceof DOMException && err.name === 'NotAllowedError'
+          ? 'Allow microphone access for voice, or choose Type instead.'
+          : 'Could not reach Wren. Check your connection and try again.',
       );
       console.error('Error starting conversation:', err);
     } finally {
@@ -215,6 +219,7 @@ export default function LandingPage() {
             <ErrorBoundary>
               <AgoraProvider>
                 <ConversationComponent
+                  inputMode={inputMode}
                   agoraData={agoraData}
                   rtmClient={rtmClient}
                   onTokenWillExpire={handleTokenWillExpire}

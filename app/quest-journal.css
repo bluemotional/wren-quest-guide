@@ -441,3 +441,44 @@
 @media (max-width: 365px) {
   .fg-mast nav .fg-navitem svg { display: none; }
 }
+
+.fg-start-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.fg-type-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #f4e1b8;
+  padding: 9px 2px;
+  border-bottom: 1px solid #aa9369;
+}
+.fg-type-start:hover { color: #fff5dd; }
+.fg-transcript-scroll { flex: 1; min-height: 0; }
+.fg-composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid #baa271;
+}
+.fg-composer input {
+  flex: 1; min-width: 0;
+  border: 1px solid #a68f65;
+  border-radius: 4px;
+  padding: 9px 10px;
+  color: #32271a;
+  background: #fff9e8;
+  font-size: 16px;
+}
+.fg-composer button {
+  color: #fff4cf;
+  background: #304337;
+  padding: 7px 15px;
+  border-radius: 4px;
+}
+.fg-composer button:disabled { opacity: .55; }
+.fg-composer small { flex-basis: 100%; color: #773324; }

@@ -27,7 +27,10 @@ export interface AgoraRenewalTokens {
   rtmToken: string;
 }
 
+export type InputMode = 'voice' | 'text';
+
 export interface ConversationComponentProps {
+  inputMode: InputMode;
   agoraData: AgoraTokenData;
   rtmClient: RTMClient;
   onTokenWillExpire: (uid: string) => Promise<AgoraRenewalTokens>;
