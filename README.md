@@ -45,6 +45,11 @@ supabase functions deploy guide-context
 
 Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the server environment, then restart Wren. Production requires both. To check a build, run `pnpm typecheck`, `pnpm lint` and `pnpm build`.
 
+## Roadmap
+
+- **Next release · In-game overlay.** Type a quest question in a floating window over WoW while the game stays on screen.
+- **Following release · Desktop hardware.** Press a physical button on your desk to start a voice conversation with Wren.
+
 ## Credits and licenses
 
 The quest data is adapted from RestedXP’s **free English Northshire guide**. The adapted data uses **CC BY-NC-SA 4.0** (Attribution–NonCommercial–ShareAlike). [Source and adaptation notes](licenses/Guide-data.md)
